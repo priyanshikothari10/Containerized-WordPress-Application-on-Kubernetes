@@ -1,4 +1,4 @@
-# 🚀 WordPress Deployment on Kubernetes
+# WordPress on Kubernetes
 
 ## 📖 Project Overview
 
@@ -60,30 +60,18 @@ The goal of this project was to gain hands-on experience with Kubernetes concept
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 
 ```text
 wordpress-k8s-deployment/
 │
 ├── manifests/
-│   ├── secret.yaml
-│   ├── pv.yaml
-│   ├── pvc.yaml
-│   ├── mysql-deployment.yaml
-│   ├── mysql-service.yaml
-│   ├── wordpress-deployment.yaml
-│   └── wordpress-service.yaml
-│
-├── screenshots/
-│   ├── wordpress-homepage.png
-│   ├── pods-running.png
-│   ├── services.png
-│   ├── pv-pvc-status.png
-│   └── scaling-demo.png
-│
-├── docs/
-│   └── deployment-steps.md
-│
+│   ├── namespace.yaml
+│   ├── secret.example.yaml
+│   ├── mysql.yaml
+│   ├── wordpress.yaml
+│   └── kustomization.yaml
+├── .gitignore
 └── README.md
 ```
 
@@ -103,11 +91,8 @@ Provides networking and communication between components.
 - WordPress Service
 - MySQL Service
 
-### Persistent Volume (PV)
-Provides persistent storage for MySQL data.
-
 ### Persistent Volume Claim (PVC)
-Requests storage from the Persistent Volume.
+Requests persistent storage from the cluster storage class.
 
 ### Secret
 Stores sensitive information such as database passwords securely.
@@ -116,31 +101,20 @@ Stores sensitive information such as database passwords securely.
 
 ## 🚀 Deployment Steps
 
-### 1. Create Kubernetes Secret
+### 1. Create a local secret file
 
 ```bash
-kubectl apply -f secret.yaml
+cp manifests/secret.example.yaml manifests/secret.yaml
+# Edit manifests/secret.yaml and replace both example passwords.
+kubectl apply -f manifests/secret.yaml
 ```
 
-### 2. Create Persistent Storage
+### 2. Deploy the application
 
 ```bash
-kubectl apply -f pv.yaml
-kubectl apply -f pvc.yaml
-```
-
-### 3. Deploy MySQL
-
-```bash
-kubectl apply -f mysql-deployment.yaml
-kubectl apply -f mysql-service.yaml
-```
-
-### 4. Deploy WordPress
-
-```bash
-kubectl apply -f wordpress-deployment.yaml
-kubectl apply -f wordpress-service.yaml
+kubectl apply -k manifests/
+kubectl rollout status deployment/mysql -n wordpress
+kubectl rollout status deployment/wordpress -n wordpress
 ```
 
 ---
@@ -150,13 +124,13 @@ kubectl apply -f wordpress-service.yaml
 ### Check Pods
 
 ```bash
-kubectl get pods
+kubectl get pods -n wordpress
 ```
 
 ### Check Services
 
 ```bash
-kubectl get svc
+kubectl get svc -n wordpress
 ```
 
 ### Check Persistent Volumes
@@ -168,59 +142,45 @@ kubectl get pv
 ### Check Persistent Volume Claims
 
 ```bash
-kubectl get pvc
+kubectl get pvc -n wordpress
 ```
 
 ### Describe Resources
 
 ```bash
-kubectl describe pod <pod-name>
-kubectl describe pvc
-kubectl describe pv
+kubectl describe pod <pod-name> -n wordpress
+kubectl describe pvc -n wordpress
 ```
 
 ### View Logs
 
 ```bash
-kubectl logs <pod-name>
+kubectl logs <pod-name> -n wordpress
 ```
 
 ---
 
-## 📈 Scaling the Application
-
-Scale WordPress deployment to 3 replicas:
+## Access the Application
 
 ```bash
-kubectl scale deployment wordpress --replicas=3
+kubectl port-forward service/wordpress 8080:80 -n wordpress
 ```
 
-Verify scaling:
+Open the application:
 
 ```bash
-kubectl get pods
+http://localhost:8080
 ```
 
 ---
 
-## 🔄 Rolling Updates
+## Clean Up
 
-Update the WordPress image:
-
-```bash
-kubectl set image deployment/wordpress wordpress=wordpress:latest
-```
-
-Check rollout status:
+Delete the application resources:
 
 ```bash
-kubectl rollout status deployment/wordpress
-```
-
-View rollout history:
-
-```bash
-kubectl rollout history deployment/wordpress
+kubectl delete -k manifests/
+kubectl delete -f manifests/secret.yaml
 ```
 
 ---
